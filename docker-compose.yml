@@ -1,0 +1,22 @@
+# Caddy with on-demand TLS in front of the app, on your machine.
+# ./gradlew bootJar && docker compose up --build, then follow "Try it locally" in the README.
+services:
+  app:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: local   # fake DNS: every TXT and CNAME record "exists"
+    ports:
+      - "8080:8080"                    # the dashboard API, as app.localhost
+
+  caddy:
+    image: caddy:2.10
+    depends_on:
+      - app
+    ports:
+      - "8443:443"
+    volumes:
+      - ./caddy/Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data              # certificates; keep this volume in production too
+
+volumes:
+  caddy-data:

@@ -1,0 +1,31 @@
+server:
+  port: 8080
+  # Caddy terminates TLS; trust its X-Forwarded-* headers so redirects and absolute URLs use https
+  forward-headers-strategy: native
+
+domains:
+  # The app's own hostnames. They always get a certificate and are never treated as customer domains.
+  platform-hosts: ${PLATFORM_HOSTS:app.example.com,example.com,www.example.com}
+  # What customers point their CNAME at: the Caddy server
+  cname-target: ${CNAME_TARGET:proxy.example.com}
+  # Ownership record: TXT _domain-verify.<their-domain> = <token>
+  txt-prefix: _domain-verify
+  # false = report-only: /allow-domain logs "ALLOW_DOMAIN would-deny" but still answers 200. Turn on after reviewing the log.
+  enforce: ${ALLOW_DOMAIN_ENFORCE:false}
+  # Optional: the value Caddy sends in X-Proxy-Secret. When set, X-Original-Host is trusted only with it.
+  proxy-secret: ${PROXY_SECRET:}
+  recheck:
+    mode: ${DOMAIN_RECHECK_MODE:DRY_RUN}   # OFF, DRY_RUN or ON
+    interval-minutes: 1440                 # each verified domain once a day
+    misses-before-unverify: 3
+    batch-size: 25
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+domains:
+  platform-hosts: app.localhost,localhost
+  cname-target: proxy.localhost
+  enforce: true

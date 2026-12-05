@@ -1,0 +1,35 @@
+# Production Caddyfile for the proxy that serves customers' domains.
+# Customers CNAME their hostnames (shop.their-domain.com) to this server (proxy.example.com).
+# Your app keeps running where it is, behind its own hostname and certificate (app.example.com).
+{
+	email ops@example.com
+
+	# Before requesting a certificate for a hostname it hasn't seen, Caddy asks the app.
+	# 2xx = go ahead, anything else = refuse. Without this, anyone could point junk names here
+	# and burn through Let's Encrypt's rate limits on your behalf.
+	on_demand_tls {
+		ask https://app.example.com/allow-domain
+	}
+}
+
+# Plain HTTP: redirect everything to HTTPS. (Caddy still answers ACME HTTP-01 challenges on :80.)
+:80 {
+	redir https://{host}{uri} permanent
+}
+
+# Any hostname, any certificate, issued on the first TLS handshake.
+:443 {
+	tls {
+		on_demand
+	}
+
+	reverse_proxy https://app.example.com {
+		# Talk to the app under its own name, so its load balancer, TLS and routing don't need to know about customer domains...
+		header_up Host app.example.com
+		# ...and say which hostname the visitor actually asked for.
+		header_up X-Original-Host {host}
+		header_up X-Forwarded-Proto {scheme}
+		# Optional: prove the request came through this proxy (domains.proxy-secret in the app).
+		# header_up X-Proxy-Secret {env.PROXY_SECRET}
+	}
+}
