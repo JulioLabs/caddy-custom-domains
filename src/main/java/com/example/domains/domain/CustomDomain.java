@@ -14,7 +14,7 @@ public class CustomDomain {
   private final String txtToken;
   private boolean verified;
   private Instant verifiedAt;
-  /** False once the account stops paying (or is suspended): no certificate, no pages, but nothing is deleted. */
+  /** False when you switch the domain off (e.g. a suspended account): no certificate, no pages, but nothing is deleted. */
   private boolean serving = true;
   private int txtMisses;
   private Instant lastCheckedAt;
